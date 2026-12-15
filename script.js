@@ -1,37 +1,61 @@
-const cart={
-  items:[],
-  total:0,
+const cart = {
+  items: [],
+  total: 0,
 
-  addItem(name,price){
-    this.items.push({name,price});
-    this.total+=price;
+  addItem(name, price) {
+    if (!name || !Number.isFinite(price) || price < 0) return;
+    this.items.push({ name, price });
     this.renderCart();
   },
 
-  renderCart(){
-    const list=document.getElementById('cart-list');
-    const totalEl=document.getElementById('total');
-    list.innerHTML='';
-    this.items.forEach(item=>{
-      const li=document.createElement('li');
-      li.textContent=`${item.name}-$${item.price}`;
-      list.appendChild(li);
+  removeItem(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= this.items.length) return;
+    this.items.splice(index, 1);
+    this.renderCart();
+  },
+
+  renderCart() {
+    const list = document.getElementById("cart-list");
+    const totalEl = document.getElementById("total");
+    if (!list || !totalEl) return;
+
+    this.total = this.items.reduce((sum, item) => sum + item.price, 0);
+    const fragment = document.createDocumentFragment();
+
+    this.items.forEach((item, index) => {
+      const li = document.createElement("li");
+      const label = document.createElement("span");
+      label.textContent = `${item.name} - $${item.price.toFixed(2)}`;
+
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.textContent = "Remove";
+      removeButton.setAttribute("aria-label", `Remove ${item.name} from cart`);
+      removeButton.addEventListener("click", () => this.removeItem(index));
+
+      li.append(label, " ", removeButton);
+      fragment.appendChild(li);
     });
-    totalEl.textContent=this.total;
+
+    list.replaceChildren(fragment);
+    totalEl.textContent = this.total.toFixed(2);
   }
 };
 
-// Event listener for Add buttons
-const buttons = document.querySelectorAll('.add-btn');
+// The event handler's "this" value is the button that was clicked.
+document.querySelectorAll(".add-btn").forEach((btn) => {
+  btn.addEventListener("click", function () {
+    const product = this.closest(".product");
+    const name = product?.querySelector("h3")?.textContent?.trim();
+    const priceText = product?.querySelector("p")?.textContent?.replace("$", "").trim();
+    const price = Number(priceText);
 
-buttons.forEach(function (btn) {
-  btn.addEventListener('click', function() {
-    // "this" refers to the clicked button
-    const product = this.parentElement;
-    const name = product.querySelector('h3').textContent;
-    const price = parseInt(product.querySelector('p').textContent.replace('$', ''));
+    if (!name || priceText === undefined || !Number.isFinite(price) || price < 0) {
+      return;
+    }
 
-    // Use "this" inside object method
     cart.addItem(name, price);
   });
 });
+
+cart.renderCart();
